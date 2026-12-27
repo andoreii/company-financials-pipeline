@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: financials-postgres
+    environment:
+      POSTGRES_USER: financials
+      POSTGRES_PASSWORD: financials
+      POSTGRES_DB: financials
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    mem_limit: 1g
+    shm_size: 256m
+    command: postgres -c shared_buffers=256MB -c work_mem=32MB -c max_wal_size=1GB
+
+volumes:
+  pgdata:

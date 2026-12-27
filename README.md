@@ -22,10 +22,16 @@ These numbers are from December 27, 2026, comparing each company's latest full y
 
 ## How it works
 
-1. Python downloads the filings data from the SEC and loads it into PostgreSQL. After the first time, it only updates companies with new filings.
-2. dbt turns it into clean tables. Companies use different labels for the same thing, so a list in `dbt/seeds/metric_map.csv` says which labels count as revenue, debt and so on.
-3. The clean tables are saved as Parquet files in `data/export`, and the Streamlit app reads those.
-4. Dagster can run all of it once a week.
+The data goes from the SEC to PostgreSQL, through dbt, into Parquet files, and then to the dashboard.
+
+1. **Download (Python, requests).** A script gets each company's filing list and reported numbers from the SEC as JSON. It stays at 4 requests a second, waits and tries again after errors, and keeps a compressed copy of every file. After the first time, it only updates companies with new filings.
+2. **Store (PostgreSQL, Docker).** The raw numbers go into a PostgreSQL 17 database running in Docker. Each company is replaced in a single transaction, so running it again doesn't add duplicates.
+3. **Clean (dbt, SQL).** dbt turns the raw numbers into clean tables: one for companies, one with every yearly and quarterly number, and two smaller ones for the dashboard. Companies use different labels for the same thing, so a list in `dbt/seeds/metric_map.csv` says which labels count as revenue, debt and so on. 33 dbt tests check things like duplicate periods, overlapping years, and quarters that don't add up to the full year.
+4. **Export (pandas, Parquet).** The clean tables are saved in `data/export`. They're only about 6 MB, so they're in the repo and the app doesn't need a database.
+5. **Show (Streamlit, Altair).** The dashboard is a Streamlit app that reads those files, with charts made in Altair. It's hosted for free on Streamlit Community Cloud.
+6. **Schedule (Dagster).** A Dagster job runs the download, dbt and the export in order, every Sunday morning while Dagster is running.
+
+I use uv to manage the Python packages and pytest to test the download code and the app.
 
 A few things were harder than I expected:
 
@@ -55,14 +61,3 @@ The first download takes a few minutes and about 750 MB of disk with the databas
 ## Where the data comes from
 
 Everything comes from the [SEC's EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). The 500 companies are in `data/companies.csv`. They're the largest ones on the SEC's own list, without banks, insurers, real estate funds and companies that file as foreign.
-
-## How far to trust it
-
-I compared 100 random numbers with the original filings and 97 matched. I also checked 50 from the latest year, which is what the screener shows, and all 50 matched. Debt got its own check of 30 random totals, and 26 matched. The lists are in `data/`.
-
-- Debt is the weakest number. Some companies use their own labels for part of it, so it can be too low. The change from one year to the next can be off too.
-- Some numbers are missing. JNJ, GE and IBM don't label operating income, for example, so they can't pass the margin filter. The app shows who was left out and why.
-- Mistakes in the filings end up here too. L3Harris has no revenue for its latest year because of one.
-- The SEC's data can be behind or incomplete. Clorox's 2026 annual report isn't in it yet.
-- "First reported" means first in the SEC's data, which starts around 2009. For older years it can be a number that had already been changed.
-- Companies end their fiscal years in different months, so "latest year" isn't the same 12 months for everyone.

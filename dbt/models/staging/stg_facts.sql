@@ -55,6 +55,8 @@ select
         when f.label = 'Revenues' and f.value between 0 and 0.36 * max(f.value) over (
             partition by f.cik, f.metric, f.period_type, f.period_start, f.period_end
         ) then 9
+        -- a zero under one debt label shouldn't hide a real number under the next
+        when f.metric like 'debt%' and f.value = 0 then f.priority + 20
         else f.priority
     end as priority,
     f.in_final,

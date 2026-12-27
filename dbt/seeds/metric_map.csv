@@ -52,7 +52,12 @@ debt_long_due,LongTermDebtAndCapitalLeaseObligationsCurrent,2,false,true
 debt_long_due,NotesPayableCurrent,3,false,true
 debt_long_due,ConvertibleNotesPayableCurrent,4,false,true
 debt_long_due,ConvertibleDebtCurrent,5,false,true
+debt_long_due,NotesAndLoansPayableCurrent,6,false,true
+debt_long_due,OtherLongTermDebtCurrent,7,false,true
+debt_long_due,UnsecuredDebtCurrent,8,false,true
 debt_short,ShortTermBorrowings,1,false,true
 debt_short,CommercialPaper,2,false,true
-debt_short,OtherShortTermBorrowings,3,false,true
+debt_short,ShortTermBankLoansAndNotesPayable,3,false,true
+debt_short,OtherShortTermBorrowings,4,false,true
+debt_short,LinesOfCreditCurrent,5,false,true
 debt_combined,DebtLongtermAndShorttermCombinedAmount,1,false,true

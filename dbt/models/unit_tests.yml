@@ -1,0 +1,74 @@
+unit_tests:
+  - name: twelve_months_in_a_quarterly_report_is_not_a_year
+    model: stg_facts
+    given:
+      - input: ref('metric_map')
+        rows:
+          - {metric: revenue, label: Revenues, priority: 1, in_final: true}
+      - input: source('raw', 'raw_company_facts')
+        rows:
+          - {cik: 1, label: Revenues, unit: USD, period_start: 2023-01-01, period_end: 2023-12-31, value: 100, accn: a, form: 10-K, filed: 2024-02-01}
+          - {cik: 1, label: Revenues, unit: USD, period_start: 2023-04-01, period_end: 2024-03-31, value: 110, accn: b, form: 10-Q, filed: 2024-05-01}
+          - {cik: 1, label: Revenues, unit: USD, period_start: 2024-01-01, period_end: 2024-03-31, value: 30, accn: b, form: 10-Q, filed: 2024-05-01}
+          - {cik: 1, label: Revenues, unit: USD, period_start: 2024-01-01, period_end: 2024-06-30, value: 60, accn: c, form: 10-Q, filed: 2024-08-01}
+    expect:
+      rows:
+        - {period_end: 2023-12-31, value: 100, period_type: year}
+        - {period_end: 2024-03-31, value: 110, period_type: other}
+        - {period_end: 2024-03-31, value: 30, period_type: quarter}
+        - {period_end: 2024-06-30, value: 60, period_type: other}
+
+  - name: first_value_is_kept_when_a_later_filing_restates
+    model: int_reported
+    given:
+      - input: ref('stg_facts')
+        rows:
+          - {cik: 1, metric: revenue, priority: 3, in_final: true, label: SalesRevenueNet, period_type: year, period_start: 2017-01-01, period_end: 2017-12-31, value: 100, accn: a, filed: 2018-02-01}
+          - {cik: 1, metric: revenue, priority: 2, in_final: true, label: Contract, period_type: year, period_start: 2017-01-01, period_end: 2017-12-31, value: 95, accn: b, filed: 2019-02-01}
+          - {cik: 1, metric: revenue, priority: 2, in_final: true, label: Contract, period_type: year, period_start: 2017-01-01, period_end: 2017-12-31, value: 96, accn: c, filed: 2020-02-01}
+    expect:
+      rows:
+        - {value_first_reported: 100, first_accn: a, value_latest: 96, latest_accn: c, label: Contract}
+
+  - name: fourth_quarter_needs_all_three_others
+    model: int_fourth_quarters
+    given:
+      - input: ref('int_reported')
+        rows:
+          # company 1 has every piece and an october year end
+          - {cik: 1, metric: revenue, in_final: true, period_type: year, period_start: 2022-11-01, period_end: 2023-10-31, value_first_reported: 100, value_latest: 100}
+          - {cik: 1, metric: revenue, in_final: true, period_type: quarter, period_start: 2022-11-01, period_end: 2023-01-31, value_first_reported: 20, value_latest: 20}
+          - {cik: 1, metric: revenue, in_final: true, period_type: quarter, period_start: 2023-02-01, period_end: 2023-04-30, value_first_reported: 22, value_latest: 22}
+          - {cik: 1, metric: revenue, in_final: true, period_type: quarter, period_start: 2023-05-01, period_end: 2023-07-31, value_first_reported: 24, value_latest: 24}
+          # company 2 is missing one
+          - {cik: 2, metric: revenue, in_final: true, period_type: year, period_start: 2023-01-01, period_end: 2023-12-31, value_first_reported: 100, value_latest: 100}
+          - {cik: 2, metric: revenue, in_final: true, period_type: quarter, period_start: 2023-01-01, period_end: 2023-03-31, value_first_reported: 20, value_latest: 20}
+          - {cik: 2, metric: revenue, in_final: true, period_type: quarter, period_start: 2023-04-01, period_end: 2023-06-30, value_first_reported: 22, value_latest: 22}
+    expect:
+      rows:
+        - {cik: 1, period_start: 2023-08-01, period_end: 2023-10-31, value_first_reported: 34, value_latest: 34}
+
+  - name: debt_adds_pieces_without_double_counting
+    model: int_debt
+    given:
+      - input: ref('int_reported')
+        rows:
+          # long part, part due soon and short borrowings
+          - {cik: 1, metric: debt_long, period_end: 2023-12-31, value_first_reported: 50, value_latest: 50}
+          - {cik: 1, metric: debt_long_due, period_end: 2023-12-31, value_first_reported: 5, value_latest: 5}
+          - {cik: 1, metric: debt_short, period_end: 2023-12-31, value_first_reported: 7, value_latest: 7}
+          # the same number under two labels
+          - {cik: 2, metric: debt_long, period_end: 2023-12-31, value_first_reported: 50, value_latest: 50}
+          - {cik: 2, metric: debt_long_due, period_end: 2023-12-31, value_first_reported: 7, value_latest: 7}
+          - {cik: 2, metric: debt_short, period_end: 2023-12-31, value_first_reported: 7, value_latest: 7}
+          # everything current already in one label
+          - {cik: 3, metric: debt_long, period_end: 2023-12-31, value_first_reported: 50, value_latest: 50}
+          - {cik: 3, metric: debt_current_all, period_end: 2023-12-31, value_first_reported: 9, value_latest: 9}
+          - {cik: 3, metric: debt_short, period_end: 2023-12-31, value_first_reported: 4, value_latest: 4}
+          # only a short piece isn't enough to call it total debt
+          - {cik: 4, metric: debt_short, period_end: 2023-12-31, value_first_reported: 4, value_latest: 4}
+    expect:
+      rows:
+        - {cik: 1, value_latest: 62}
+        - {cik: 2, value_latest: 57}
+        - {cik: 3, value_latest: 59}

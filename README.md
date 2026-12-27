@@ -22,22 +22,16 @@ These numbers are from December 27, 2026, comparing each company's latest full y
 
 ## How it works
 
-The data goes from the SEC to PostgreSQL, through dbt, into Parquet files, and then to the dashboard.
-
-1. **Download (Python, requests).** A script gets each company's filing list and reported numbers from the SEC as JSON. It stays at 4 requests a second, waits and tries again after errors, and keeps a compressed copy of every file. After the first time, it only updates companies with new filings.
-2. **Store (PostgreSQL, Docker).** The raw numbers go into a PostgreSQL 17 database running in Docker. Each company is replaced in a single transaction, so running it again doesn't add duplicates.
-3. **Clean (dbt, SQL).** dbt turns the raw numbers into clean tables: one for companies, one with every yearly and quarterly number, and two smaller ones for the dashboard. Companies use different labels for the same thing, so a list in `dbt/seeds/metric_map.csv` says which labels count as revenue, debt and so on. 33 dbt tests check things like duplicate periods, overlapping years, and quarters that don't add up to the full year.
-4. **Export (pandas, Parquet).** The clean tables are saved in `data/export`. They're only about 6 MB, so they're in the repo and the app doesn't need a database.
-5. **Show (Streamlit, Altair).** The dashboard is a Streamlit app that reads those files, with charts made in Altair. It's hosted for free on Streamlit Community Cloud.
-6. **Schedule (Dagster).** A Dagster job runs the download, dbt and the export in order. Its schedule is set for Sunday mornings, and it needs Dagster to be running.
-
-I use uv to manage the Python packages and pytest to test the download code and the app.
-
-A few things were harder than I expected:
-
-- **Fiscal years.** The year and quarter fields in the SEC data describe the filing and not the number, so I work out the period from the dates.
-- **Fourth quarters.** Companies don't report them separately, so I subtract the first three quarters from the full year.
-- **Debt.** There's no single label for it. I add long-term debt, the part of it due within a year, and short-term borrowing, and try not to count anything twice. Leases are only in there when a company mixes them into its debt label.
+```mermaid
+flowchart LR
+    sec([SEC filings]) --> python
+    subgraph dagster [Dagster runs it weekly]
+        python["<b>Python</b><br>download"] --> postgres[("<b>PostgreSQL</b><br>store<br>(in Docker)")]
+        postgres --> dbt["<b>dbt + SQL</b><br>clean and test"]
+        dbt --> parquet["<b>pandas</b><br>save as Parquet"]
+    end
+    parquet --> app(["<b>Streamlit + Altair</b><br>dashboard"])
+```
 
 ## Running it
 

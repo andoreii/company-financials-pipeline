@@ -39,18 +39,37 @@ def fact_rows(cik, facts, labels):
                     )
 
 
+def ids(company):
+    return [cik for cik in (company["cik"], company["old_cik"]) if cik]
+
+
+def newest(submissions):
+    """Latest report across a company's ids, as (filed date, accession number)."""
+    reports = [latest_report(s) for s in submissions]
+    return max((filed, accn) for accn, filed in filter(None, reports))
+
+
+def read_saved(company):
+    submissions = [read_raw("submissions", cik) for cik in ids(company)]
+    facts = [
+        read_raw("companyfacts", cik)
+        for cik in ids(company)
+        if raw_path("companyfacts", cik).exists()
+    ]
+    return submissions, facts
+
+
 def load_company(conn, company, submissions, facts, labels):
     cik = company["cik"]
-    accn, filed = latest_report(submissions)
-    # exxon got a new id in 2026, so its older numbers sit under the old one
-    old = [read_raw("companyfacts", company["old_cik"])] if company["old_cik"] else []
+    filed, accn = newest(submissions)
+    details = submissions[0]
     # swap out everything for the company in one go, so reruns can't add duplicates
     with conn.transaction():
         conn.execute("delete from raw.raw_company_facts where cik = %s", (cik,))
         with conn.cursor().copy(
             f"copy raw.raw_company_facts ({FACT_COLUMNS}) from stdin"
         ) as copy:
-            for source in [facts, *old]:
+            for source in facts:
                 for row in fact_rows(cik, source, labels):
                     copy.write_row(row)
         conn.execute(
@@ -63,8 +82,8 @@ def load_company(conn, company, submissions, facts, labels):
                 latest_accn = excluded.latest_accn, latest_filed = excluded.latest_filed
             """,
             (
-                cik, company["ticker"], company["name"], submissions.get("sic"),
-                submissions.get("sicDescription"), submissions.get("fiscalYearEnd"),
+                cik, company["ticker"], company["name"], details.get("sic"),
+                details.get("sicDescription"), details.get("fiscalYearEnd"),
                 accn, filed,
             ),
         )
@@ -80,21 +99,23 @@ def update(limit=None):
         loaded = dict(conn.execute("select cik, latest_accn from raw.raw_companies").fetchall())
         conn.commit()
         companies = read_list(limit)
-        urls = [SUBMISSIONS_URL.format(c["cik"]) for c in companies]
-        for company, submissions in zip(companies, get_many(urls)):
-            cik = company["cik"]
-            report = latest_report(submissions)
-            if report and loaded.get(cik) == report[0]:
+        fetched = get_many([SUBMISSIONS_URL.format(cik) for c in companies for cik in ids(c)])
+        for company in companies:
+            submissions = {cik: next(fetched) for cik in ids(company)}
+            if loaded.get(company["cik"]) == newest(submissions.values())[1]:
                 continue
-            facts = get_json(FACTS_URL.format(cik))
-            old_cik = company["old_cik"]
-            if old_cik and not raw_path("companyfacts", old_cik).exists():
-                save_raw("companyfacts", old_cik, get_json(FACTS_URL.format(old_cik)))
-            save_raw("submissions", cik, submissions)
-            save_raw("companyfacts", cik, facts)
-            load_company(conn, company, submissions, facts, labels)
+            for cik, s in submissions.items():
+                save_raw("submissions", cik, s)
+                # a brand new id has no numbers yet
+                if latest_report(s):
+                    save_raw("companyfacts", cik, get_json(FACTS_URL.format(cik)))
+            load_company(conn, company, *read_saved(company), labels)
             updated += 1
-            print(f"loaded {company['ticker']}")
+            print(f"loaded {company['ticker']}", flush=True)
+        # companies that were taken off the list
+        listed = [c["cik"] for c in read_list()]
+        for table in ("raw_companies", "raw_company_facts"):
+            conn.execute(f"delete from raw.{table} where cik <> all(%s)", (listed,))
     print(f"{updated} companies updated")
     return updated
 
@@ -104,16 +125,10 @@ def reload():
     labels = wanted_labels()
     with connect() as conn:
         conn.execute(SCHEMA)
-        # start clean, so companies dropped from the list go away too
-        conn.execute("truncate raw.raw_companies, raw.raw_company_facts")
         conn.commit()
         for company in read_list():
-            cik = company["cik"]
-            if raw_path("companyfacts", cik).exists():
-                load_company(
-                    conn, company, read_raw("submissions", cik),
-                    read_raw("companyfacts", cik), labels,
-                )
+            if raw_path("submissions", company["cik"]).exists():
+                load_company(conn, company, *read_saved(company), labels)
 
 
 if __name__ == "__main__":

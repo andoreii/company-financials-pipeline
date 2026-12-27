@@ -8,8 +8,11 @@ from pipeline.sec import TICKERS_URL, SUBMISSIONS_URL, get_json, get_many, save_
 LIST_PATH = Path("data/companies.csv")
 FIRST_FIVE = ["AAPL", "MSFT", "WMT", "KO", "NVDA"]
 
-# companies that moved to a new id and haven't filed a 10-K under it yet
-OLD_CIKS = {2115436: 34088}
+# exxon and sysco moved to a new id in 2026 and haven't filed a 10-K under it yet
+OLD_CIKS = {2115436: 34088, 2134688: 96021}
+
+# enbridge, canadian pacific and imperial oil file 10-Ks but report in canadian dollars
+OTHER_CURRENCY = {895728, 16875, 49938}
 
 
 def skip_reason(submissions, moved=False):
@@ -19,7 +22,7 @@ def skip_reason(submissions, moved=False):
         return "no industry code"
     if 6000 <= int(sic) <= 6799:
         return "bank, insurer or real estate"
-    if "10-Q" not in forms or ("10-K" not in forms and not moved):
+    if not moved and not {"10-K", "10-Q"} <= forms:
         return "no 10-K and 10-Q"
     return None
 
@@ -47,6 +50,8 @@ def pick(count):
 def add_company(picked, company, submissions):
     cik = company["cik_str"]
     reason = skip_reason(submissions, moved=cik in OLD_CIKS)
+    if cik in OTHER_CURRENCY:
+        reason = "not in us dollars"
     if reason:
         print(f"skip {company['ticker']}: {reason}")
         return

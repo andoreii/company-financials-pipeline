@@ -4,6 +4,7 @@ import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from itertools import batched
 from pathlib import Path
 
 import requests
@@ -62,7 +63,9 @@ def get_json(url):
 def get_many(urls):
     """Fetch several at once, in order. The lock in get() keeps the overall speed down."""
     with ThreadPoolExecutor(4) as pool:
-        yield from pool.map(get_json, urls)
+        # small batches, so finished downloads don't pile up in memory
+        for batch in batched(urls, 20):
+            yield from pool.map(get_json, batch)
 
 
 def raw_path(kind, cik):

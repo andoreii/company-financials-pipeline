@@ -22,6 +22,13 @@ added as (
         period_end,
         {% for v in ['first', 'latest'] %}
         coalesce(
+            -- targa has its own label for the part due soon, but its total includes it.
+            -- a total that's a lot bigger is usually fair value or face value, so skip those
+            case
+                when coalesce(current_all_{{ v }}, long_due_{{ v }}, short_{{ v }}) is null
+                    and long_and_current_{{ v }} between 1.01 * long_{{ v }} and 1.1 * long_{{ v }}
+                then long_and_current_{{ v }}
+            end,
             long_{{ v }} + coalesce(
                 current_all_{{ v }},
                 -- ibm tags the same number as both, so only count it once

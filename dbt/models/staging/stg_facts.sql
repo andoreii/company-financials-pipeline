@@ -48,7 +48,15 @@ usual_dates as (
 select
     f.cik,
     f.metric,
-    f.priority,
+    case
+        when x.label is not null then 9
+        -- a total far below the other revenue labels is really some small part of revenue,
+        -- general mills for example tags the sales of a joint venture this way
+        when f.label = 'Revenues' and f.value between 0 and 0.36 * max(f.value) over (
+            partition by f.cik, f.metric, f.period_type, f.period_start, f.period_end
+        ) then 9
+        else f.priority
+    end as priority,
     f.in_final,
     f.label,
     -- oracle tagged full years as quarters for a while
@@ -69,3 +77,4 @@ select
     f.filed
 from facts f
 left join usual_dates u using (cik, period_end)
+left join {{ ref('label_exceptions') }} x on x.cik = f.cik and x.label = f.label

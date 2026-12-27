@@ -4,6 +4,8 @@ revenue,RevenueFromContractWithCustomerExcludingAssessedTax,2,true,false
 revenue,SalesRevenueNet,3,true,false
 revenue,RevenueFromContractWithCustomerIncludingAssessedTax,4,true,false
 revenue,RegulatedAndUnregulatedOperatingRevenue,5,true,false
+revenue,SalesRevenueGoodsNet,10,true,false
+revenue,SalesRevenueServicesNet,11,true,false
 gross_profit,GrossProfit,1,true,false
 operating_income,OperatingIncomeLoss,1,true,false
 net_income,NetIncomeLoss,1,true,false

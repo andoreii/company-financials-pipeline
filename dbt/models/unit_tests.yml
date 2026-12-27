@@ -5,6 +5,8 @@ unit_tests:
       - input: ref('metric_map')
         rows:
           - {metric: revenue, label: Revenues, priority: 1, in_final: true, is_balance: false}
+      - input: ref('label_exceptions')
+        rows: []
       - input: source('raw', 'raw_company_facts')
         rows:
           - {cik: 1, label: Revenues, unit: USD, period_start: 2023-01-01, period_end: 2023-12-31, value: 100, accn: a, form: 10-K, filed: 2024-02-01}
@@ -24,6 +26,8 @@ unit_tests:
       - input: ref('metric_map')
         rows:
           - {metric: revenue, label: Revenues, priority: 1, in_final: true, is_balance: false}
+      - input: ref('label_exceptions')
+        rows: []
       - input: source('raw', 'raw_company_facts')
         rows:
           - {cik: 1, label: Revenues, unit: USD, period_start: 2021-06-01, period_end: 2022-05-31, value: 42, accn: a, form: 10-K, filed: 2022-06-21}
@@ -39,6 +43,8 @@ unit_tests:
       - input: ref('metric_map')
         rows:
           - {metric: revenue, label: Revenues, priority: 1, in_final: true, is_balance: false}
+      - input: ref('label_exceptions')
+        rows: []
       - input: source('raw', 'raw_company_facts')
         rows:
           - {cik: 1, label: Revenues, unit: USD, period_start: 2011-01-01, period_end: 2011-03-31, value: 12, accn: a, form: 10-Q, filed: 2011-05-01}
@@ -99,8 +105,43 @@ unit_tests:
           - {cik: 3, metric: debt_short, period_end: 2023-12-31, value_first_reported: 4, value_latest: 4}
           # only a short piece isn't enough to call it total debt
           - {cik: 4, metric: debt_short, period_end: 2023-12-31, value_first_reported: 4, value_latest: 4}
+          # no part due soon, but a slightly bigger total that includes it
+          - {cik: 5, metric: debt_long, period_end: 2023-12-31, value_first_reported: 100, value_latest: 100}
+          - {cik: 5, metric: debt_long_and_current, period_end: 2023-12-31, value_first_reported: 105, value_latest: 105}
+          # a much bigger total is something else
+          - {cik: 6, metric: debt_long, period_end: 2023-12-31, value_first_reported: 100, value_latest: 100}
+          - {cik: 6, metric: debt_long_and_current, period_end: 2023-12-31, value_first_reported: 140, value_latest: 140}
     expect:
       rows:
         - {cik: 1, value_latest: 62}
         - {cik: 2, value_latest: 57}
         - {cik: 3, value_latest: 59}
+        - {cik: 5, value_latest: 105}
+        - {cik: 6, value_latest: 100}
+
+  - name: wrong_revenue_labels_go_last
+    model: stg_facts
+    given:
+      - input: ref('metric_map')
+        rows:
+          - {metric: revenue, label: Revenues, priority: 1, in_final: true, is_balance: false}
+          - {metric: revenue, label: Contract, priority: 2, in_final: true, is_balance: false}
+      - input: ref('label_exceptions')
+        rows:
+          - {cik: 3, label: Revenues}
+      - input: source('raw', 'raw_company_facts')
+        rows:
+          - {cik: 1, label: Revenues, unit: USD, period_start: 2023-01-01, period_end: 2023-12-31, value: 713, accn: a, form: 10-K, filed: 2024-02-01}
+          - {cik: 1, label: Contract, unit: USD, period_start: 2023-01-01, period_end: 2023-12-31, value: 706, accn: a, form: 10-K, filed: 2024-02-01}
+          - {cik: 2, label: Revenues, unit: USD, period_start: 2023-01-01, period_end: 2023-12-31, value: 20, accn: a, form: 10-K, filed: 2024-02-01}
+          - {cik: 2, label: Contract, unit: USD, period_start: 2023-01-01, period_end: 2023-12-31, value: 198, accn: a, form: 10-K, filed: 2024-02-01}
+          - {cik: 3, label: Revenues, unit: USD, period_start: 2023-01-01, period_end: 2023-12-31, value: 190, accn: a, form: 10-K, filed: 2024-02-01}
+          - {cik: 3, label: Contract, unit: USD, period_start: 2023-01-01, period_end: 2023-12-31, value: 166, accn: a, form: 10-K, filed: 2024-02-01}
+    expect:
+      rows:
+        - {cik: 1, label: Revenues, priority: 1}
+        - {cik: 1, label: Contract, priority: 2}
+        - {cik: 2, label: Revenues, priority: 9}
+        - {cik: 2, label: Contract, priority: 2}
+        - {cik: 3, label: Revenues, priority: 9}
+        - {cik: 3, label: Contract, priority: 2}

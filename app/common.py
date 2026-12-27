@@ -62,6 +62,43 @@ def day(x):
     return "n/a" if pd.isna(x) else f"{x:%b} {x.day}, {x.year}"
 
 
+# name, how to show it, and the reported number it's mostly made of
+MEASURES = {
+    "revenue": ("Revenue", money, "revenue"),
+    "revenue_growth": ("Sales growth", growth, "revenue"),
+    "gross_profit": ("Gross profit", money, "gross_profit"),
+    "gross_margin": ("Gross margin", percent, "gross_profit"),
+    "operating_income": ("Operating income", money, "operating_income"),
+    "operating_margin": ("Operating margin", percent, "operating_income"),
+    "net_income": ("Net income", money, "net_income"),
+    "net_margin": ("Net margin", percent, "net_income"),
+    "operating_cash_flow": ("Operating cash flow", money, "operating_cash_flow"),
+    "capital_spending": ("Capital spending", money, "capital_spending"),
+    "free_cash_flow": ("Free cash flow", money, "operating_cash_flow"),
+    "debt": ("Debt", money, "debt"),
+    "debt_to_equity": ("Debt to equity", ratio, "debt"),
+    "cash": ("Cash", money, "cash"),
+    "shareholder_equity": ("Shareholder equity", money, "shareholder_equity"),
+    "total_assets": ("Total assets", money, "total_assets"),
+    "total_liabilities": ("Total liabilities", money, "total_liabilities"),
+}
+# the rows of the comparison table
+TABLE = [
+    ("period_end", "Year ended", lambda x: f"{x:%b %Y}"),
+    ("revenue", "Revenue", money),
+    ("revenue_growth", "Sales growth", growth),
+    ("gross_margin", "Gross margin", percent),
+    ("operating_margin", "Operating margin", percent),
+    ("operating_margin_change", "Margin change", points),
+    ("net_margin", "Net margin", percent),
+    ("net_income", "Net income", money),
+    ("free_cash_flow", "Free cash flow", money),
+    ("debt", "Debt", money),
+    ("debt_change", "Debt change", money_change),
+    ("debt_to_equity", "Debt to equity", ratio),
+]
+
+
 def chip(text, good=None):
     kind = "" if good is None else " good" if good else " bad"
     return f'<span class="chip{kind}">{escape(text)}</span>'
@@ -125,13 +162,24 @@ def card(label, value, change, good, years, show, color, bars=False, help=""):
     )
 
 
+def years_to_show():
+    return st.segmented_control(
+        "Years to show", ["5Y", "10Y", "All"], default="10Y", required=True, key="span",
+        persist_state="session", label_visibility="collapsed", width="content",
+    )
+
+
+def first_day(span, latest):
+    return pd.Timestamp.min if span == "All" else latest - pd.DateOffset(years=int(span[:-1]), days=-20)
+
+
 # df needs the columns date, series and value
-def line_chart(df, show, max_gap=400, area=False):
+def line_chart(df, show, max_gap=400, area=False, names=None):
     if df.empty or df["value"].isna().all():
         st.html('<div class="empty">Not reported</div>')
         return
 
-    names = list(df["series"].unique())
+    names = names or list(df["series"].unique())
     df = df.sort_values(["series", "date"])
     # if a period is missing, add an empty row so the line breaks there
     late = df[df.groupby("series")["date"].diff().dt.days > max_gap]
@@ -154,10 +202,7 @@ def line_chart(df, show, max_gap=400, area=False):
     y = alt.Y("value:Q", title=None, axis=alt.Axis(
         labelExpr=labels, tickCount=4, gridColor="#f0f0f2", labelPadding=8, **quiet
     ))
-    color = alt.Color("series:N", scale=alt.Scale(domain=names, range=COLORS), legend=(
-        alt.Legend(title=None, orient="top", symbolType="circle", labelColor="#55565c", labelFontSize=11, offset=4)
-        if len(names) > 1 else None
-    ))
+    color = alt.Color("series:N", scale=alt.Scale(domain=names, range=COLORS), legend=None)
 
     hover = alt.selection_point(on="pointerover", nearest=True, empty=False, clear="pointerout", fields=["date", "series"])
     real = alt.Chart(df.dropna(subset="value"))
@@ -170,9 +215,9 @@ def line_chart(df, show, max_gap=400, area=False):
     layers.append(alt.Chart(df).mark_line(strokeWidth=2, strokeCap="round", strokeJoin="round").encode(x, y, color))
     if len(names) > 1:
         ends = df.dropna(subset="value").groupby("series").tail(1).sort_values("value")
-        # skip a name that would land on top of the one below it, the legend still has it
+        # leave out names that would overlap, the colors are explained at the top of the page
         gap = (df["value"].max() - min(df["value"].min(), 0)) * 0.09
-        ends = ends[~(ends["value"].diff() < gap)]
+        ends = ends[~(ends["value"].diff() < gap) & ~(-ends["value"].diff(-1) < gap)]
         layers.append(alt.Chart(ends).mark_text(align="left", dx=6, fontSize=11, color="#55565c").encode(x, y, text="series:N"))
     layers.append(real.mark_rule(color="#c9cad0").encode(x, opacity=alt.condition(hover, alt.value(1), alt.value(0))))
     layers.append(real.mark_point(filled=True, size=80, stroke="white", strokeWidth=2).encode(

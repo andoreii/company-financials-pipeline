@@ -40,7 +40,6 @@ def shown(at):
 def test_company_opens(ticker):
     at = open_app(ticker=ticker)
     assert at.selectbox(key="company").value == ticker
-    assert any("not investment advice" in c.value for c in at.caption)
 
 
 def test_every_measure_works():
@@ -50,9 +49,24 @@ def test_every_measure_works():
         assert not at.exception, measure
     at.selectbox(key="measure").select("Revenue").run()
     at.segmented_control(key="view").set_value("Quarterly").run()
-    at.segmented_control(key="compare_as").set_value("Table").run()
     at.segmented_control(key="span").set_value("All").run()
     assert not at.exception
+
+
+def test_compare_page():
+    at = open_app(ticker="MU")
+    at.switch_page("compare.py").run()
+    assert not at.exception
+    assert at.multiselect(key="picks").value == ["MU", "MSFT", "GOOGL"]
+    assert "Debt to equity" in html(at)
+    at.multiselect(key="picks").set_value(["LHX", "TEM"]).run()
+    assert not at.exception
+    at.multiselect(key="picks").set_value([]).run()
+    assert not at.exception
+
+    # the dashboard keeps its company
+    at.switch_page("dashboard.py").run()
+    assert at.selectbox(key="company").value == "MU"
 
 
 def test_filters_match_pandas():

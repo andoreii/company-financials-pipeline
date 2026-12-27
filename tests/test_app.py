@@ -8,16 +8,17 @@ ROOT = Path(__file__).parent.parent
 companies = pd.read_parquet(ROOT / "data/export/mart_screener.parquet")
 
 
-def open_app(page=None, **params):
+def open_app(**params):
     at = AppTest.from_file(str(ROOT / "app/app.py"), default_timeout=60)
+    for key, value in params.items():
+        at.query_params[key] = value
     at.run()
-    if page:
-        at.switch_page(page)
-        for key, value in params.items():
-            at.query_params[key] = value
-        at.run()
     assert not at.exception
     return at
+
+
+def html(at):
+    return " ".join(h.proto.body for h in at.get("html"))
 
 
 def set_filters(at, growth=None, margin=False, debt=False, ratio=None, no_debt=False):
@@ -31,15 +32,27 @@ def set_filters(at, growth=None, margin=False, debt=False, ratio=None, no_debt=F
 
 
 def shown(at):
-    # the results are the last table, the first one can be the left out list
+    # the first table can be the left out list
     return set(at.dataframe[-1].value["ticker"]) if at.dataframe else set()
 
 
-@pytest.mark.parametrize("page", [None, "company.py", "compare.py"])
-def test_page_runs(page):
-    at = open_app(page)
-    assert at.title
+@pytest.mark.parametrize("ticker", ["AAPL", "XOM", "LHX", "SKYD", "TEM"])
+def test_company_opens(ticker):
+    at = open_app(ticker=ticker)
+    assert at.selectbox(key="company").value == ticker
     assert any("not investment advice" in c.value for c in at.caption)
+
+
+def test_every_measure_works():
+    at = open_app(ticker="XOM")
+    for measure in at.selectbox(key="measure").options:
+        at.selectbox(key="measure").select(measure).run()
+        assert not at.exception, measure
+    at.selectbox(key="measure").select("Revenue").run()
+    at.segmented_control(key="view").set_value("Quarterly").run()
+    at.segmented_control(key="compare_as").set_value("Table").run()
+    at.segmented_control(key="span").set_value("All").run()
+    assert not at.exception
 
 
 def test_filters_match_pandas():
@@ -61,16 +74,13 @@ def test_missing_debt_is_not_zero():
 
     set_filters(at, ratio=0.5)
     assert shown(at) == low
-    assert any("left out because data is missing" in m.value for m in at.markdown)
+    assert set(at.dataframe[0].value["ticker"]) == set(companies[companies["debt_to_equity"].isna()]["ticker"])
 
     set_filters(at, ratio=0.5, no_debt=True)
     assert shown(at) == low | no_debt
 
 
-def test_company_page_says_not_reported():
+def test_missing_debt_says_not_reported():
     ticker = companies[companies["debt"].isna()]["ticker"].iloc[0]
-    at = open_app("company.py", ticker=ticker)
-    assert at.selectbox(key="company").value == ticker
-    debt = next(m for m in at.metric if m.label == "Debt")
-    assert debt.value == "not reported"
-    assert not debt.delta
+    card = html(open_app(ticker=ticker)).split(">Debt</div>")[1].split("</div>")[0]
+    assert "not reported" in card

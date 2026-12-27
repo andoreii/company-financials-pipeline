@@ -2,9 +2,9 @@
 
 I wanted to answer one question with real data: which US companies are growing sales, improving profit margins and reducing debt?
 
-US public companies have to file their financial reports with the SEC, and the SEC publishes the numbers for free. This project downloads them for 500 large companies, cleans them up so they can be compared, and shows them in a small screener.
+US public companies have to file their financial reports with the SEC, and the SEC publishes the numbers for free. This project downloads them for 500 large companies, cleans them up so they can be compared, and shows them in a small dashboard.
 
-![The screener with the three starting filters on](screenshot.png)
+![The dashboard, with one company open and the matching companies below it](screenshot.png)
 
 I built it to learn how a data pipeline works from start to finish. It's a personal learning project and not investment advice.
 

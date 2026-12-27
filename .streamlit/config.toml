@@ -1,10 +1,19 @@
 [browser]
 gatherUsageStats = false
 
-[theme.light]
-primaryColor = "#257de0"
-chartCategoricalColors = ["#257de0", "#f47230", "#00b894", "#f2a600"]
+[client]
+toolbarMode = "minimal"
 
-[theme.dark]
-primaryColor = "#338ced"
-chartCategoricalColors = ["#338ced", "#e76624", "#00a888", "#d28e05"]
+[theme]
+base = "light"
+primaryColor = "#4a6fd4"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f4f5"
+textColor = "#26272b"
+borderColor = "#e9e9ec"
+dataframeBorderColor = "#f0f0f2"
+dataframeHeaderBackgroundColor = "#ffffff"
+baseRadius = "8px"
+baseFontSize = 14
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap, sans-serif"
+chartCategoricalColors = ["#4a6fd4", "#bf800a", "#1f9a7c", "#d4574e"]

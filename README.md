@@ -22,16 +22,7 @@ These numbers are from December 27, 2026, comparing each company's latest full y
 
 ## How it works
 
-```mermaid
-flowchart LR
-    sec([SEC filings]) --> python
-    subgraph dagster [Dagster runs it weekly]
-        python["<b>Python</b><br>download"] --> postgres[("<b>PostgreSQL</b><br>store<br>(in Docker)")]
-        postgres --> dbt["<b>dbt + SQL</b><br>clean and test"]
-        dbt --> parquet["<b>pandas</b><br>save as Parquet"]
-    end
-    parquet --> app(["<b>Streamlit + Altair</b><br>dashboard"])
-```
+![SEC data goes through Python, PostgreSQL, dbt and pandas into the Streamlit dashboard, and Dagster runs those steps](diagram.svg)
 
 ## Running it
 

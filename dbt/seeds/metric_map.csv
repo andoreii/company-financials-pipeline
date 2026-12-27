@@ -1,0 +1,13 @@
+metric,label,priority
+revenue,RevenueFromContractWithCustomerExcludingAssessedTax,1
+revenue,Revenues,2
+revenue,SalesRevenueNet,3
+gross_profit,GrossProfit,1
+operating_income,OperatingIncomeLoss,1
+net_income,NetIncomeLoss,1
+operating_cash_flow,NetCashProvidedByUsedInOperatingActivities,1
+capital_spending,PaymentsToAcquirePropertyPlantAndEquipment,1
+total_assets,Assets,1
+total_liabilities,Liabilities,1
+shareholder_equity,StockholdersEquity,1
+cash,CashAndCashEquivalentsAtCarryingValue,1

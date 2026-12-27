@@ -4,6 +4,8 @@ I wanted to answer one question with real data: which US companies are growing s
 
 US public companies have to file their financial reports with the SEC, and the SEC publishes the numbers for free. This project downloads them for 500 large companies, cleans them up so they can be compared, and shows them in a small dashboard.
 
+You can try it here: [company-financials-pipeline.streamlit.app](https://company-financials-pipeline.streamlit.app). If nobody has opened it for a while, it takes a moment to wake up.
+
 ![The dashboard, with one company open and the matching companies below it](screenshot.png)
 
 I built it to learn how a data pipeline works from start to finish. It's a personal learning project and not investment advice.
@@ -33,7 +35,7 @@ A few things were harder than I expected:
 
 ## Running it
 
-You need [uv](https://docs.astral.sh/uv/) and Docker. To just see the app with the data that's already here:
+You need [uv](https://docs.astral.sh/uv/) and Docker. To run just the app with the data that's already here:
 
 ```bash
 uv run streamlit run app/app.py

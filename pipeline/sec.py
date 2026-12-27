@@ -30,7 +30,7 @@ def _get_session():
     return _session
 
 
-def get_json(url, tries=5):
+def get(url, tries=5):
     global _last_request
     session = _get_session()
     for attempt in range(tries):
@@ -42,13 +42,17 @@ def get_json(url, tries=5):
             response = None
         if response is not None:
             if response.status_code == 200:
-                return response.json()
+                return response
             # 403 is what the sec sends when you go too fast
             if response.status_code not in (403, 429, 500, 502, 503, 504):
                 response.raise_for_status()
         if attempt < tries - 1:
             time.sleep(5 * 2**attempt)
     raise RuntimeError(f"gave up on {url}")
+
+
+def get_json(url):
+    return get(url).json()
 
 
 def raw_path(kind, cik):

@@ -1,6 +1,6 @@
 metric,label,priority
-revenue,RevenueFromContractWithCustomerExcludingAssessedTax,1
-revenue,Revenues,2
+revenue,Revenues,1
+revenue,RevenueFromContractWithCustomerExcludingAssessedTax,2
 revenue,SalesRevenueNet,3
 gross_profit,GrossProfit,1
 operating_income,OperatingIncomeLoss,1

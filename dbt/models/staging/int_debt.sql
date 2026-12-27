@@ -1,51 +1,112 @@
--- companies split debt across several labels, so add the pieces up
-with pieces as (
-    select
-        cik,
-        period_end,
-        {% for piece in ['long', 'long_and_current', 'current_all', 'long_due', 'short', 'combined'] %}
-        max(value_first_reported) filter (where metric = 'debt_{{ piece }}') as {{ piece }}_first,
-        max(value_latest) filter (where metric = 'debt_{{ piece }}') as {{ piece }}_latest,
-        {% endfor %}
-        min(first_filed_date) as first_filed_date,
-        (array_agg(first_accn order by first_filed_date))[1] as first_accn,
-        max(latest_filed_date) as latest_filed_date,
-        (array_agg(latest_accn order by latest_filed_date desc))[1] as latest_accn
-    from {{ ref('int_reported') }}
-    where metric like 'debt\_%'
-    group by 1, 2
+-- companies split debt across several labels, so add the pieces up:
+-- the long-term part, the part of it due within a year, and short-term borrowing
+{% set pieces = ['long', 'convertible', 'long_and_due', 'total_with_due', 'current', 'due', 'maturing',
+                 'short', 'paper', 'bank', 'notes', 'combined'] %}
+with values as (
+    select cik, metric, period_end, 'first' as version, value_first_reported as value,
+        first_filed_date as filed, first_accn as accn
+    from {{ ref('int_reported') }} where metric like 'debt\_%'
+    union all
+    select cik, metric, period_end, 'latest', value_latest, latest_filed_date, latest_accn
+    from {{ ref('int_reported') }} where metric like 'debt\_%'
 ),
 
-added as (
+pieces as (
     select
         cik,
         period_end,
-        {% for v in ['first', 'latest'] %}
+        version,
+        {% for piece in pieces %}
+        max(value) filter (where metric = 'debt_{{ piece }}') as {{ piece }},
+        {% endfor %}
+        min(filed) as first_filed,
+        max(filed) as last_filed,
+        (array_agg(accn order by filed))[1] as first_accn,
+        (array_agg(accn order by filed desc))[1] as last_accn
+    from values
+    group by 1, 2, 3
+),
+
+short_term as (
+    select
+        *,
+        -- caterpillar uses the 12 month maturities label on its balance sheet. for others it's
+        -- a footnote, and total long-term debt already includes it
+        coalesce(due, case
+            when current is null and long_and_due is null then maturing
+        end) as due_soon,
+        -- short-term borrowing usually includes commercial paper already, bank loans are separate
+        case
+            when abs(bank - greatest(short, paper)) <= 0.015 * bank then bank
+            else coalesce(greatest(short, paper), 0) + coalesce(bank, 0)
+        end
+        -- notes payable is often a repeat of one of the others
+        + case
+            when notes is null
+                or abs(notes - due) <= 0.015 * notes
+                or abs(notes - short) <= 0.015 * notes
+                or abs(notes - paper) <= 0.015 * notes
+                or abs(notes - bank) <= 0.015 * notes then 0
+            else notes
+        end as borrowed
+    from pieces
+),
+
+current_part as (
+    select
+        *,
+        case
+            -- one label for everything current is best, unless it's clearly too small
+            when current >= 0.5 * greatest(due, short, paper, bank, notes)
+                or (current is not null and greatest(due, short, paper, bank, notes) is null) then current
+            when current is not null then greatest(due, short, paper, bank, notes)
+            -- dover and others put the part due within a year inside short-term borrowing
+            when borrowed > 0 and (
+                abs(borrowed - due_soon) <= 0.015 * borrowed
+                or abs(borrowed - due_soon - paper) <= 0.015 * borrowed
+            ) then borrowed
+            else coalesce(due_soon, 0) + borrowed
+        end as current_total
+    from short_term
+),
+
+debt as (
+    select
+        *,
         coalesce(
             -- targa has its own label for the part due soon, but its total includes it.
             -- a total that's a lot bigger is usually fair value or face value, so skip those
             case
-                when coalesce(current_all_{{ v }}, long_due_{{ v }}, short_{{ v }}) is null
-                    and long_and_current_{{ v }} between 1.01 * long_{{ v }} and 1.1 * long_{{ v }}
-                then long_and_current_{{ v }}
+                when coalesce(current, due_soon, short, paper, bank, notes) is null
+                    and long_and_due between 1.01 * long and 1.1 * long
+                then long_and_due
             end,
-            long_{{ v }} + coalesce(
-                current_all_{{ v }},
-                -- ibm tags the same number as both, so only count it once
-                case
-                    when long_due_{{ v }} = short_{{ v }} then short_{{ v }}
-                    else coalesce(long_due_{{ v }}, 0) + coalesce(short_{{ v }}, 0)
-                end
-            ),
-            long_and_current_{{ v }} + coalesce(short_{{ v }}, 0),
-            combined_{{ v }}
-        ) as value_{{ v }},
-        {% endfor %}
-        first_filed_date,
-        first_accn,
-        latest_filed_date,
-        latest_accn
-    from pieces
+            case when long > 0 or convertible is null then long + current_total end,
+            -- convertible notes on their own can leave out other loans
+            case
+                when combined >= convertible then combined
+                when combined is not null then convertible + combined
+                else convertible + current_total
+            end,
+            total_with_due + borrowed,
+            -- without a separate long-term label, this one usually is the long-term part
+            case when combined >= long_and_due then combined end,
+            long_and_due + current_total,
+            combined
+        ) as value
+    from current_part
 )
 
-select * from added where value_latest is not null
+select
+    f.cik,
+    f.period_end,
+    f.value as value_first,
+    f.first_filed as first_filed_date,
+    f.first_accn,
+    l.value as value_latest,
+    l.last_filed as latest_filed_date,
+    l.last_accn as latest_accn
+from debt f
+join debt l using (cik, period_end)
+where f.version = 'first' and l.version = 'latest'
+    and f.value is not null and l.value is not null

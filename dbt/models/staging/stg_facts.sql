@@ -23,7 +23,10 @@ with facts as (
         f.filed
     from {{ source('raw', 'raw_company_facts') }} f
     join {{ ref('metric_map') }} m using (label)
+    left join {{ ref('label_exceptions') }} x on x.cik = f.cik and x.label = f.label
     where f.unit = 'USD'
+        -- debt is added up from pieces, so a bad piece has to go completely
+        and not (m.metric like 'debt%' and x.label is not null)
         and f.value is not null
         and f.form in ('10-K', '10-K/A', '10-KT', '10-KT/A', '10-Q', '10-Q/A')
 ),

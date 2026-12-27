@@ -5,3 +5,19 @@ cik,ticker,label,reason
 864749,TRMB,Revenues,adjusted total that isn't on the income statement
 1824920,IONQ,Revenues,wrong scale in the 2022 report
 1094285,TDY,Revenues,only part of the total
+93410,CVX,DebtCurrent,before moving part of it to long-term debt
+93410,CVX,LongTermDebtCurrent,before moving part of it to long-term debt
+93410,CVX,CommercialPaper,before moving part of it to long-term debt
+93410,CVX,ShortTermBankLoansAndNotesPayable,before moving part of it to long-term debt
+93410,CVX,LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths,before moving part of it to long-term debt
+1413447,NXPI,CommercialPaper,size of the program and not what was borrowed
+6951,AMAT,LongTermDebtCurrent,already inside its short-term debt
+1690820,CVNA,NotesPayableCurrent,overlaps the current part of long-term debt
+1819994,RKLB,LongTermDebtNoncurrent,only a small part of the debt
+1319161,WMG,LongTermDebtNoncurrent,leaves out its asset-backed notes
+822416,PHM,LongTermDebt,leaves out its senior notes
+1717115,TEM,LongTermLoansPayable,leaves out its convertible notes
+1717115,TEM,ConvertibleDebtNoncurrent,leaves out its senior notes and loans
+866787,AZO,LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths,already inside its long-term debt
+898173,ORLY,LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths,already inside its long-term debt
+1319161,WMG,OtherLongTermDebtNoncurrent,only its asset-backed notes

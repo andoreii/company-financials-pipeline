@@ -23,7 +23,7 @@ def export():
             select = ", ".join(
                 f"{name}::float8" if kind == "numeric" else name for name, kind in columns
             )
-            rows = conn.execute(f"select {select} from analytics.{table} order by 1, 2, 3, 4, 5")
+            rows = conn.execute(f"select {select} from analytics.{table} order by 1, 2, 3, 4, 5, 6")
             frame = pd.DataFrame(rows.fetchall(), columns=[name for name, _ in columns])
             frame.to_parquet(EXPORT_DIR / f"{table}.parquet", index=False, compression="zstd")
             print(f"{table}: {len(frame)} rows")

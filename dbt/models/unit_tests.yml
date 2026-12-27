@@ -92,46 +92,50 @@ unit_tests:
       - input: ref('int_reported')
         rows:
           # long part, part due soon and short borrowings
-          - {cik: 1, metric: debt_long, period_end: 2023-12-31, value_first_reported: 50, value_latest: 50}
-          - {cik: 1, metric: debt_due, period_end: 2023-12-31, value_first_reported: 5, value_latest: 5}
-          - {cik: 1, metric: debt_short, period_end: 2023-12-31, value_first_reported: 7, value_latest: 7}
+          - {cik: 1, metric: debt_long, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 50, value_latest: 50}
+          - {cik: 1, metric: debt_due, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 5, value_latest: 5}
+          - {cik: 1, metric: debt_short, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 7, value_latest: 7}
           # the same number under two labels
-          - {cik: 2, metric: debt_long, period_end: 2023-12-31, value_first_reported: 50, value_latest: 50}
-          - {cik: 2, metric: debt_due, period_end: 2023-12-31, value_first_reported: 7, value_latest: 7}
-          - {cik: 2, metric: debt_short, period_end: 2023-12-31, value_first_reported: 7, value_latest: 7}
+          - {cik: 2, metric: debt_long, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 50, value_latest: 50}
+          - {cik: 2, metric: debt_due, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 7, value_latest: 7}
+          - {cik: 2, metric: debt_short, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 7, value_latest: 7}
           # everything current already in one label
-          - {cik: 3, metric: debt_long, period_end: 2023-12-31, value_first_reported: 50, value_latest: 50}
-          - {cik: 3, metric: debt_current, period_end: 2023-12-31, value_first_reported: 9, value_latest: 9}
-          - {cik: 3, metric: debt_short, period_end: 2023-12-31, value_first_reported: 4, value_latest: 4}
+          - {cik: 3, metric: debt_long, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 50, value_latest: 50}
+          - {cik: 3, metric: debt_current, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 9, value_latest: 9}
+          - {cik: 3, metric: debt_short, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 4, value_latest: 4}
           # only a short piece isn't enough to call it total debt
-          - {cik: 4, metric: debt_short, period_end: 2023-12-31, value_first_reported: 4, value_latest: 4}
+          - {cik: 4, metric: debt_short, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 4, value_latest: 4}
           # no part due soon, but a slightly bigger total that includes it
-          - {cik: 5, metric: debt_long, period_end: 2023-12-31, value_first_reported: 100, value_latest: 100}
-          - {cik: 5, metric: debt_long_and_due, period_end: 2023-12-31, value_first_reported: 105, value_latest: 105}
+          - {cik: 5, metric: debt_long, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 100, value_latest: 100}
+          - {cik: 5, metric: debt_long_and_due, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 105, value_latest: 105}
           # short-term borrowing that already has the part due soon in it, off by a little
-          - {cik: 7, metric: debt_long, period_end: 2023-12-31, value_first_reported: 100, value_latest: 100}
-          - {cik: 7, metric: debt_due, period_end: 2023-12-31, value_first_reported: 39.9, value_latest: 39.9}
-          - {cik: 7, metric: debt_short, period_end: 2023-12-31, value_first_reported: 40, value_latest: 40}
+          - {cik: 7, metric: debt_long, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 100, value_latest: 100}
+          - {cik: 7, metric: debt_due, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 39.9, value_latest: 39.9}
+          - {cik: 7, metric: debt_short, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 40, value_latest: 40}
           # a tiny current label next to a lot of commercial paper
-          - {cik: 8, metric: debt_long, period_end: 2023-12-31, value_first_reported: 40, value_latest: 40}
-          - {cik: 8, metric: debt_current, period_end: 2023-12-31, value_first_reported: 1, value_latest: 1}
-          - {cik: 8, metric: debt_paper, period_end: 2023-12-31, value_first_reported: 48, value_latest: 48}
+          - {cik: 8, metric: debt_long, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 40, value_latest: 40}
+          - {cik: 8, metric: debt_current, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 1, value_latest: 1}
+          - {cik: 8, metric: debt_paper, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 48, value_latest: 48}
           # loans next to convertible notes
-          - {cik: 9, metric: debt_convertible, period_end: 2023-12-31, value_first_reported: 47, value_latest: 47}
-          - {cik: 9, metric: debt_combined, period_end: 2023-12-31, value_first_reported: 41, value_latest: 41}
+          - {cik: 9, metric: debt_convertible, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 47, value_latest: 47}
+          - {cik: 9, metric: debt_combined, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 41, value_latest: 41}
+          # a label that only shows up in a later filing
+          - {cik: 10, metric: debt_long, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 100, value_latest: 100}
+          - {cik: 10, metric: debt_current, period_end: 2023-12-31, first_filed_date: 2024-05-01, value_first_reported: 30, value_latest: 30}
           # a much bigger total is something else
-          - {cik: 6, metric: debt_long, period_end: 2023-12-31, value_first_reported: 100, value_latest: 100}
-          - {cik: 6, metric: debt_long_and_due, period_end: 2023-12-31, value_first_reported: 140, value_latest: 140}
+          - {cik: 6, metric: debt_long, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 100, value_latest: 100}
+          - {cik: 6, metric: debt_long_and_due, period_end: 2023-12-31, first_filed_date: 2024-02-01, value_first_reported: 140, value_latest: 140}
     expect:
       rows:
-        - {cik: 1, value_latest: 62}
-        - {cik: 2, value_latest: 57}
-        - {cik: 3, value_latest: 59}
-        - {cik: 5, value_latest: 105}
-        - {cik: 6, value_latest: 100}
-        - {cik: 7, value_latest: 140}
-        - {cik: 8, value_latest: 88}
-        - {cik: 9, value_latest: 88}
+        - {cik: 1, value_first: 62, value_latest: 62}
+        - {cik: 2, value_first: 57, value_latest: 57}
+        - {cik: 3, value_first: 59, value_latest: 59}
+        - {cik: 5, value_first: 105, value_latest: 105}
+        - {cik: 6, value_first: 100, value_latest: 100}
+        - {cik: 7, value_first: 140, value_latest: 140}
+        - {cik: 8, value_first: 88, value_latest: 88}
+        - {cik: 9, value_first: 88, value_latest: 88}
+        - {cik: 10, value_first: 100, value_latest: 130}
 
   - name: wrong_revenue_labels_go_last
     model: stg_facts

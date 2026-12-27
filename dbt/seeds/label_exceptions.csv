@@ -12,7 +12,7 @@ cik,ticker,label,reason
 93410,CVX,LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths,before moving part of it to long-term debt
 1413447,NXPI,CommercialPaper,size of the program and not what was borrowed
 6951,AMAT,LongTermDebtCurrent,already inside its short-term debt
-1690820,CVNA,NotesPayableCurrent,overlaps the current part of long-term debt
+1690820,CVNA,LongTermDebtCurrent,overlaps its other current debt labels
 1819994,RKLB,LongTermDebtNoncurrent,only a small part of the debt
 1319161,WMG,LongTermDebtNoncurrent,leaves out its asset-backed notes
 822416,PHM,LongTermDebt,leaves out its senior notes

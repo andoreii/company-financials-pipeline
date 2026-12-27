@@ -2,13 +2,25 @@
 -- the long-term part, the part of it due within a year, and short-term borrowing
 {% set pieces = ['long', 'convertible', 'long_and_due', 'total_with_due', 'current', 'due', 'maturing',
                  'short', 'paper', 'bank', 'notes', 'combined'] %}
-with values as (
+with reported as (
+    select
+        *,
+        min(first_filed_date) filter (
+            where metric in ('debt_long', 'debt_convertible', 'debt_long_and_due',
+                             'debt_total_with_due', 'debt_combined')
+        ) over (partition by cik, period_end) as long_filed
+    from {{ ref('int_reported') }}
+    where metric like 'debt\_%'
+),
+
+-- the first total shouldn't include a label that only shows up in a later filing
+values as (
     select cik, metric, period_end, 'first' as version, value_first_reported as value,
         first_filed_date as filed, first_accn as accn
-    from {{ ref('int_reported') }} where metric like 'debt\_%'
+    from reported where first_filed_date <= long_filed
     union all
     select cik, metric, period_end, 'latest', value_latest, latest_filed_date, latest_accn
-    from {{ ref('int_reported') }} where metric like 'debt\_%'
+    from reported
 ),
 
 pieces as (

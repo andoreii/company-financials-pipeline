@@ -22,7 +22,7 @@ checked as (
     from sheets
 )
 
-select c.ticker, s.*, s.gap / s.total_assets as gap_share
+select c.ticker, s.*, s.gap / nullif(s.total_assets, 0) as gap_share
 from checked s
 join {{ ref('dim_company') }} c using (cik)
 where abs(s.gap) > 0.01 * s.total_assets

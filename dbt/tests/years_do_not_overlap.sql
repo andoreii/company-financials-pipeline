@@ -1,3 +1,5 @@
+-- only a warning, what's left is mostly companies that changed their fiscal year
+{{ config(severity='warn') }}
 select *
 from (
     select

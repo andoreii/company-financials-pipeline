@@ -8,3 +8,5 @@ test-paths: ["tests"]
 models:
   financials:
     +materialized: table
+    # without fresh stats postgres picks very slow joins
+    +post-hook: analyze {{ this }}

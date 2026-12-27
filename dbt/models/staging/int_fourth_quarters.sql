@@ -15,6 +15,7 @@ pieces as (
         y.latest_filed_date,
         y.latest_accn,
         count(*) as quarters,
+        count(*) filter (where q.period_end > y.period_end - 60) as fourth_quarters,
         max(q.period_end) + 1 as period_start,
         sum(q.value_first_reported) as quarters_first,
         sum(q.value_latest) as quarters_latest
@@ -24,13 +25,8 @@ pieces as (
         and q.metric = y.metric
         and q.period_type = 'quarter'
         and q.period_start >= y.period_start - 7
-        and q.period_end < y.period_end - 60
+        and q.period_end <= y.period_end + 7
     where y.period_type = 'year'
-        and not exists (
-            select 1 from reported r
-            where r.cik = y.cik and r.metric = y.metric and r.period_type = 'quarter'
-                and r.period_end between y.period_end - 7 and y.period_end + 7
-        )
     group by 1, 2, 3, 4, 5, 6, 7, 8, 9
 )
 
@@ -52,4 +48,4 @@ select
         as latest_filed_date,
     case when quarters_latest = quarters_first then first_accn else latest_accn end as latest_accn
 from pieces
-where quarters = 3
+where quarters = 3 and fourth_quarters = 0

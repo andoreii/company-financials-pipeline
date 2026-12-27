@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: dim_company
+    columns:
+      - name: cik
+        data_tests: [unique, not_null]
+      - name: ticker
+        data_tests: [unique, not_null]
+
+  - name: stg_facts
+    columns:
+      - name: period_end
+        data_tests: [not_null]
+      - name: value
+        data_tests: [not_null]
+      - name: period_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [instant, quarter, year, other]
+
+  - name: fct_financials
+    columns:
+      - name: cik
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: cik
+      - name: ticker
+        data_tests: [not_null]
+      - name: period_end
+        data_tests: [not_null]
+      - name: value_first_reported
+        data_tests: [not_null]
+      - name: value_latest
+        data_tests: [not_null]
+      - name: first_filed_date
+        data_tests: [not_null]
+      - name: latest_filed_date
+        data_tests: [not_null]
+
+  - name: mart_screener
+    columns:
+      - name: cik
+        data_tests: [unique, not_null]
+      - name: revenue
+        data_tests:
+          - not_null:
+              config: {severity: warn}
+
+  - name: balance_exceptions
+    data_tests:
+      - no_rows:
+          config: {severity: warn}

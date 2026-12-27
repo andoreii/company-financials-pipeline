@@ -29,7 +29,7 @@ The data goes from the SEC to PostgreSQL, through dbt, into Parquet files, and t
 3. **Clean (dbt, SQL).** dbt turns the raw numbers into clean tables: one for companies, one with every yearly and quarterly number, and two smaller ones for the dashboard. Companies use different labels for the same thing, so a list in `dbt/seeds/metric_map.csv` says which labels count as revenue, debt and so on. 33 dbt tests check things like duplicate periods, overlapping years, and quarters that don't add up to the full year.
 4. **Export (pandas, Parquet).** The clean tables are saved in `data/export`. They're only about 6 MB, so they're in the repo and the app doesn't need a database.
 5. **Show (Streamlit, Altair).** The dashboard is a Streamlit app that reads those files, with charts made in Altair. It's hosted for free on Streamlit Community Cloud.
-6. **Schedule (Dagster).** A Dagster job runs the download, dbt and the export in order, every Sunday morning while Dagster is running.
+6. **Schedule (Dagster).** A Dagster job runs the download, dbt and the export in order. Its schedule is set for Sunday mornings, and it needs Dagster to be running.
 
 I use uv to manage the Python packages and pytest to test the download code and the app.
 
@@ -56,7 +56,7 @@ uv run dbt build --project-dir dbt --profiles-dir dbt
 uv run python -m pipeline.export
 ```
 
-The first download takes a few minutes and about 750 MB of disk with the database. `uv run dagster dev -m pipeline.schedule` starts the weekly schedule, and `uv run pytest` runs the Python tests.
+The first download takes a few minutes and about 750 MB of disk with the database. `uv run dagster dev -m pipeline.schedule` opens Dagster, where you can turn on the weekly schedule, and `uv run pytest` runs the Python tests.
 
 ## Where the data comes from
 
